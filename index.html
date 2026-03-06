@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar Estatístico B3 — Trade Certo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #0d1b2a, #1b2838);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #00ff88;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .header-logo { display: flex; align-items: center; gap: 12px; }
+        .header-logo img { width: 40px; height: 40px; border-radius: 8px; }
+        .header-logo h1 { font-size: 1.3em; color: #00ff88; }
+        .header-logo span { font-size: 0.75em; color: #888; }
+        .header-info { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+        .header-info .info-item { text-align: center; }
+        .header-info .info-item label { font-size: 0.7em; color: #888; display: block; }
+        .header-info .info-item span { font-size: 0.95em; color: #00ff88; font-weight: bold; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+        .status-online { background: #00ff88; box-shadow: 0 0 6px #00ff88; }
+        .status-offline { background: #ff4444; }
+
+        .tabs { display: flex; background: #0d1b2a; padding: 0 10px; overflow-x: auto; border-bottom: 1px solid #1a2a3a; }
+        .tab { padding: 12px 18px; cursor: pointer; color: #888; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.3s; font-size: 0.85em; }
+        .tab:hover { color: #00ff88; }
+        .tab.active { color: #00ff88; border-bottom-color: #00ff88; background: rgba(0,255,136,0.05); }
+        .tab-content { display: none; padding: 20px; max-width: 1400px; margin: 0 auto; }
+        .tab-content.active { display: block; }
+
+        .card { background: #111827; border: 1px solid #1e2a3a; border-radius: 10px; padding: 20px; margin-bottom: 15px; }
+        .card h3 { color: #00ff88; margin-bottom: 15px; font-size: 1em; display: flex; align-items: center; gap: 8px; }
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; transition: all 0.3s; }
+        .btn-primary { background: linear-gradient(135deg, #00ff88, #00cc6a); color: #000; }
+        .btn-primary:hover { box-shadow: 0 0 15px rgba(0,255,136,0.4); }
+        .btn-danger { background: linear-gradient(135deg, #ff4444, #cc0000); color: #fff; }
+        .btn-danger:hover { box-shadow: 0 0 15px rgba(255,68,68,0.4); }
+        .btn-secondary { background: #1e2a3a; color: #e0e0e0; border: 1px solid #2a3a4a; }
+        .btn-secondary:hover { background: #2a3a4a; }
+        .btn-warning { background: linear-gradient(135deg, #ffaa00, #cc8800); color: #000; }
+        .btn-warning:hover { box-shadow: 0 0 15px rgba(255,170,0,0.4); }
+        .btn-sm { padding: 6px 12px; font-size: 0.8em; }
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.8em; color: #888; margin-bottom: 4px; }
+        .form-group input, .form-group select { width: 100%; padding: 8px 12px; background: #0a0a1a; border: 1px solid #2a3a4a; border-radius: 6px; color: #e0e0e0; font-size: 0.9em; }
+        .form-group input:focus, .form-group select:focus { border-color: #00ff88; outline: none; }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+        th { background: #1a2a3a; padding: 10px; text-align: left; color: #00ff88; white-space: nowrap; }
+        td { padding: 8px 10px; border-bottom: 1px solid #1e2a3a; }
+        tr:hover { background: rgba(0,255,136,0.03); }
+
+        .sinal-card { background: #111827; border: 1px solid #1e2a3a; border-radius: 10px; padding: 15px; margin-bottom: 12px; }
+        .sinal-card.compra { border-left: 4px solid #00ff88; }
+        .sinal-card.venda { border-left: 4px solid #ff4444; }
+        .sinal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
+        .sinal-ticker { font-size: 1.2em; font-weight: bold; color: #00ff88; }
+        .sinal-badge { padding: 3px 10px; border-radius: 20px; font-size: 0.75em; font-weight: bold; }
+        .badge-compra { background: rgba(0,255,136,0.2); color: #00ff88; }
+        .badge-venda { background: rgba(255,68,68,0.2); color: #ff4444; }
+        .sinal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+        .sinal-item label { font-size: 0.7em; color: #888; display: block; }
+        .sinal-item span { font-size: 0.95em; font-weight: bold; }
+
+        .badge-rating { padding: 2px 8px; border-radius: 10px; font-size: 0.7em; font-weight: bold; }
+        .badge-rating-ok { background: rgba(0,255,136,0.2); color: #00ff88; }
+        .badge-rating-baixo { background: rgba(255,68,68,0.2); color: #ff4444; }
+        .badge-rating-alerta { background: rgba(255,170,0,0.2); color: #ffaa00; }
+        .badge-formula { padding: 2px 8px; border-radius: 10px; font-size: 0.7em; font-weight: bold; background: rgba(100,149,237,0.2); color: #6495ed; }
+        .badge-tendencia { padding: 2px 8px; border-radius: 10px; font-size: 0.7em; font-weight: bold; }
+        .tendencia-estavel { background: rgba(0,255,136,0.15); color: #00ff88; }
+        .tendencia-enfraquecendo { background: rgba(255,170,0,0.2); color: #ffaa00; }
+        .tendencia-insuficiente { background: rgba(136,136,136,0.2); color: #888; }
+        .badge-volume { padding: 2px 8px; border-radius: 10px; font-size: 0.7em; font-weight: bold; background: rgba(100,149,237,0.2); color: #6495ed; }
+        .badge-pausado { padding: 2px 8px; border-radius: 10px; font-size: 0.7em; font-weight: bold; background: rgba(255,68,68,0.2); color: #ff4444; }
+        .badge-reativado { padding: 2px 8px; border-radius: 10px; font-size: 0.7em; font-weight: bold; background: rgba(0,255,136,0.2); color: #00ff88; }
+        .badge-descartado { padding: 4px 12px; border-radius: 10px; font-size: 0.8em; font-weight: bold; background: rgba(255,68,68,0.15); color: #ff6666; }
+
+        .progress-bar { width: 100%; height: 6px; background: #1e2a3a; border-radius: 3px; overflow: hidden; margin: 10px 0; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #00ff88, #00cc6a); transition: width 0.5s; border-radius: 3px; }
+
+        .toast { position: fixed; top: 20px; right: 20px; padding: 12px 24px; border-radius: 8px; color: #fff; font-weight: bold; z-index: 9999; animation: slideIn 0.3s ease; font-size: 0.9em; }
+        .toast-success { background: #00cc6a; }
+        .toast-error { background: #ff4444; }
+        .toast-info { background: #3388ff; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        .log-container { background: #000; border-radius: 8px; padding: 15px; max-height: 400px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 0.8em; }
+        .log-entry { padding: 3px 0; border-bottom: 1px solid #111; }
+        .log-time { color: #666; }
+        .log-info { color: #00ff88; }
+        .log-erro { color: #ff4444; }
+        .log-aviso { color: #ffaa00; }
+
+        .hist-win { color: #00ff88; font-weight: bold; }
+        .hist-loss { color: #ff4444; font-weight: bold; }
+        .hist-sem { color: #888; }
+        .hist-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        .hist-stat-card { background: #0d1b2a; border-radius: 8px; padding: 12px; text-align: center; }
+        .hist-stat-card label { font-size: 0.7em; color: #888; display: block; }
+        .hist-stat-card span { font-size: 1.3em; font-weight: bold; }
+
+        .accordion-item { border: 1px solid #1e2a3a; border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+        .accordion-header { padding: 12px 16px; background: #111827; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 0.9em; }
+        .accordion-header:hover { background: #1a2a3a; }
+        .accordion-body { padding: 0 16px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s ease; font-size: 0.85em; line-height: 1.6; }
+        .accordion-body.open { max-height: 3000px; padding: 16px; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9998; justify-content: center; align-items: center; }
+        .modal-overlay.show { display: flex; }
+        .modal { background: #111827; border: 1px solid #1e2a3a; border-radius: 12px; padding: 25px; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .modal h3 { color: #00ff88; margin-bottom: 15px; }
+
+        /* Tabela 8 colunas Trade Certo */
+        .tc-table th { font-size: 0.75em; text-align: center; }
+        .tc-table td { text-align: center; font-size: 0.8em; }
+        .tc-table .tc-codigo { text-align: left; font-weight: bold; }
+        .tc-table .tc-acerto { color: #00ff88; font-weight: bold; }
+        .tc-table .tc-ganho { color: #00ff88; }
+        .tc-table .tc-perda { color: #ff4444; }
+        .tc-table .tc-resultado { font-weight: bold; }
+
+        @media (max-width: 768px) {
+            .header { padding: 10px; }
+            .header-logo h1 { font-size: 1em; }
+            .tab { padding: 10px 12px; font-size: 0.8em; }
+            .tab-content { padding: 10px; }
+            .form-row { grid-template-columns: 1fr; }
+            .card { padding: 12px; }
+            .sinal-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="header-logo">
+        <img src="https://www.genspark.ai/api/files/s/j55YJGwT" alt="Logo">
+        <div>
+            <h1>Radar Estatístico B3</h1>
+            <span>v4.0 — 100% Trade Certo (Ricardo Brasil) | Análise Estatística de Padrões</span>
+        </div>
+    </div>
+    <div class="header-info">
+        <div class="info-item">
+            <label>Status</label>
+            <span id="statusGeral"><span class="status-dot status-offline"></span> Offline</span>
+        </div>
+        <div class="info-item">
+            <label>Ativos</label>
+            <span id="qtdAtivos">0</span>
+        </div>
+        <div class="info-item">
+            <label>Sinais</label>
+            <span id="qtdSinais">0</span>
+        </div>
+        <div class="info-item">
+            <label>Padrões</label>
+            <span id="qtdPadroes">0</span>
+        </div>
+        <div class="info-item">
+            <label>Relógio</label>
+            <span id="relogio">--:--:--</span>
+        </div>
+    </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+    <div class="tab active" onclick="mostrarAba('dashboard')">Dashboard</div>
+    <div class="tab" onclick="mostrarAba('sinais')">Sinais</div>
+    <div class="tab" onclick="mostrarAba('tradecerto')">Trade Certo</div>
+    <div class="tab" onclick="mostrarAba('historico')">Histórico</div>
+    <div class="tab" onclick="mostrarAba('estrategia')">Estratégia</div>
+    <div class="tab" onclick="mostrarAba('gestao')">Gestão de Risco</div>
+    <div class="tab" onclick="mostrarAba('calculadora')">Calculadora</div>
+    <div class="tab" onclick="mostrarAba('registro')">Registro</div>
+    <div class="tab" onclick="mostrarAba('impostos')">Impostos</div>
+    <div class="tab" onclick="mostrarAba('config')">Config</div>
+    <div class="tab" onclick="mostrarAba('backup')">Backup</div>
+    <div class="tab" onclick="mostrarAba('manual')">Manual</div>
+    <div class="tab" onclick="mostrarAba('logs')">Logs</div>
+    <div class="tab" onclick="mostrarAba('faq')">FAQ</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA DASHBOARD -->
+<!-- ============================================================ -->
+<div id="aba-dashboard" class="tab-content active">
+    <div class="card">
+        <h3>⚡ Painel de Controle — Trade Certo</h3>
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="analisarTudo()">Analisar Tudo</button>
+            <button class="btn btn-primary" onclick="iniciarMonitor()">Iniciar Monitor</button>
+            <button class="btn btn-danger" onclick="pararMonitor()">Parar Monitor</button>
+            <button class="btn btn-secondary" onclick="atualizarPrecos()">Atualizar Preços</button>
+        </div>
+        <div class="progress-bar" id="progressBar" style="display:none;">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+        <p id="progressText" style="font-size:0.8em; color:#888; margin-top:8px;"></p>
+    </div>
+
+    <div class="card-grid">
+        <div class="card">
+            <h3>📊 Status do Sistema</h3>
+            <div id="statusDetalhes"><p style="color:#888">Clique em "Analisar Tudo" para iniciar...</p></div>
+        </div>
+        <div class="card">
+            <h3>🏆 Ranking de Ativos</h3>
+            <div id="rankingAtivos"><p style="color:#888">Aguardando análise...</p></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>📈 Projeção de Ganhos</h3>
+        <div id="projecaoGanhos"><p style="color:#888">Aguardando análise...</p></div>
+    </div>
+
+    <div class="card">
+        <h3>💰 Preços em Tempo Real</h3>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Ativo</th><th>Preço</th><th>Variação</th><th>Abertura</th><th>Máxima</th><th>Mínima</th><th>Volume</th></tr></thead>
+                <tbody id="tabelaPrecos"><tr><td colspan="7" style="color:#888;text-align:center;">Clique em "Atualizar Preços"</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA SINAIS -->
+<!-- ============================================================ -->
+<div id="aba-sinais" class="tab-content">
+    <div class="card">
+        <h3>📡 Sinais Ativos — Trade Certo</h3>
+        <div class="btn-group" style="margin-bottom:15px;">
+            <button class="btn btn-secondary btn-sm" onclick="atualizarSinais()">Atualizar Sinais</button>
+        </div>
+        <div id="listaSinais"><p style="color:#888">Nenhum sinal ativo. Inicie o monitor após analisar os ativos.</p></div>
+    </div>
+    <div class="card">
+        <h3>📋 Padrões por Fórmula</h3>
+        <div id="padroesDetalhados"><p style="color:#888">Aguardando análise...</p></div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA TRADE CERTO — TABELA 8 COLUNAS -->
+<!-- ============================================================ -->
+<div id="aba-tradecerto" class="tab-content">
+    <div class="card">
+        <h3>📊 Tabela Trade Certo — 8 Colunas (Ricardo Brasil)</h3>
+        <p style="font-size:0.8em;color:#888;margin-bottom:15px;">
+            Formato oficial: Código, Eventos, Acerto (%), Ganho Máx (%), Perda Máx (%), Resultado Médio (%), Volume Mínimo, Volume Médio.
+            Padrões pausados pelo Rating Móvel aparecem com ⛔. Padrões reativados com ✅.
+        </p>
+        <div class="btn-group" style="margin-bottom:15px;">
+            <button class="btn btn-secondary btn-sm" onclick="renderTradeCerto()">Atualizar</button>
+        </div>
+        <div id="tabelaTradeCerto"><p style="color:#888">Aguardando análise...</p></div>
+    </div>
+    <div class="card">
+        <h3>⛔ Status Rating Móvel — Parar/Reativar por Fórmula</h3>
+        <p style="font-size:0.8em;color:#888;margin-bottom:15px;">
+            Mostra quais ativos+fórmulas estão pausados ou foram reativados.
+        </p>
+        <div id="ratingStatusLista"><p style="color:#888">Aguardando dados...</p></div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA HISTÓRICO -->
+<!-- ============================================================ -->
+<div id="aba-historico" class="tab-content">
+    <div class="card">
+        <h3>📜 Histórico de Sinais</h3>
+        <div class="btn-group" style="margin-bottom:15px;">
+            <button class="btn btn-secondary btn-sm" onclick="carregarHistorico()">Atualizar</button>
+            <button class="btn btn-warning btn-sm" onclick="forcarVerificacao()">Forçar Verificação</button>
+            <button class="btn btn-danger btn-sm" onclick="limparHistorico()">Limpar Histórico</button>
+        </div>
+        <div id="historicoStats" class="hist-stats"></div>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Data</th><th>Ativo</th><th>Fórmula</th><th>Direção</th><th>Entrada</th><th>TP</th><th>SL</th><th>Fechamento</th><th>Rating</th><th>Resultado</th><th>Lucro</th></tr></thead>
+                <tbody id="tabelaHistorico"><tr><td colspan="11" style="color:#888;text-align:center;">Nenhum registro</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA ESTRATÉGIA -->
+<!-- ============================================================ -->
+<div id="aba-estrategia" class="tab-content">
+    <div class="card">
+        <h3>🎯 Configuração de Estratégia</h3>
+        <p style="font-size:0.8em;color:#888;margin-bottom:15px;">
+            Todos os campos são opcionais. Se preencher apenas um, o sistema analisa somente aquele parâmetro.
+        </p>
+        <div class="form-row">
+            <div class="form-group"><label>Data Início</label><input type="date" id="estDataInicio"></div>
+            <div class="form-group"><label>Data Fim</label><input type="date" id="estDataFim"></div>
+            <div class="form-group"><label>Direção</label><select id="estDirecao"><option value="ambos">Ambos</option><option value="compra">Compra</option><option value="venda">Venda</option></select></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>% de Ganho (TP)</label><input type="number" id="estPctGanho" step="0.1" placeholder="Ex: 1.0"></div>
+            <div class="form-group"><label>% de Loss (informativo)</label><input type="number" id="estPctLoss" step="0.1" placeholder="Ex: 2.0"></div>
+            <div class="form-group"><label>Variação %</label><input type="number" id="estVariacao" step="0.1" placeholder="Ex: 2.0"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Tipo de Estratégia</label><select id="estTipo"><option value="todos">Todos</option><option value="fechamento">Fechamento do Dia</option><option value="intraday">Intraday (Hora)</option></select></div>
+            <div class="form-group"><label>Hora Inicial</label><input type="time" id="estHoraInicial"></div>
+            <div class="form-group"><label>Hora Final</label><input type="time" id="estHoraFinal"></div>
+        </div>
+
+        <h3 style="margin-top:20px;">📐 Parâmetros Trade Certo (Ricardo Brasil)</h3>
+        <p style="font-size:0.8em;color:#888;margin-bottom:15px;">
+            Filtros da metodologia Trade Certo para máxima qualidade dos sinais.
+        </p>
+        <div class="form-row">
+            <div class="form-group"><label>Acerto Mínimo (%)</label><input type="number" id="estAcertoMinimo" step="1" placeholder="Padrão: 75"></div>
+            <div class="form-group"><label>Ocorrências Mínimas</label><input type="number" id="estOcorrenciasMinimo" step="1" placeholder="Padrão: 20"></div>
+            <div class="form-group"><label>Ganho Médio Mínimo (%)</label><input type="number" id="estGanhoMedioMinimo" step="0.01" placeholder="Padrão: 0.10"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Rating Móvel Mínimo (%)</label><input type="number" id="estRatingMovelMinimo" step="1" placeholder="Padrão: 75"></div>
+            <div class="form-group"><label>Janela Rating (eventos)</label><input type="number" id="estRatingJanelaEventos" step="1" placeholder="Padrão: 20"></div>
+            <div class="form-group"><label>Janela Rating (dias)</label><input type="number" id="estRatingJanelaDias" step="1" placeholder="Padrão: 60"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>% Máx. Volume Médio</label><input type="number" id="estPctMaxVolume" step="0.1" placeholder="Padrão: 2.0"></div>
+            <div class="form-group"><label>Volume Mínimo Diário</label><input type="number" id="estVolMinDiario" step="10000" placeholder="Padrão: 100000"></div>
+            <div class="form-group"><label>Volume Médio Mín. Seleção</label><input type="number" id="estVolMedioMinSelecao" step="50000" placeholder="Padrão: 500000"></div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="salvarEstrategia()">Salvar Estratégia</button>
+            <button class="btn btn-warning" onclick="salvarEAnalisarEstrategia()">Salvar e Analisar Tudo</button>
+            <button class="btn btn-secondary" onclick="resetarEstrategia()">Resetar para Padrão</button>
+        </div>
+    </div>
+    <div class="card">
+        <h3>📋 Estratégia Ativa</h3>
+        <div id="estrategiaAtiva"><p style="color:#888">Carregando...</p></div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA GESTÃO DE RISCO -->
+<!-- ============================================================ -->
+<div id="aba-gestao" class="tab-content">
+    <div class="card">
+        <h3>🛡️ Gestão de Risco</h3>
+        <div class="form-row">
+            <div class="form-group"><label>Capital Total (R$)</label><input type="number" id="gestaoCapital" value="5000" step="100"></div>
+            <div class="form-group"><label>Risco por Operação (%)</label><input type="number" id="gestaoRisco" value="2" step="0.1"></div>
+            <div class="form-group"><label>Máx. Operações/Dia</label><input type="number" id="gestaoMaxOp" value="3" step="1"></div>
+            <div class="form-group"><label>Máx. Exposição (%)</label><input type="number" id="gestaoExposicao" value="30" step="1"></div>
+        </div>
+        <div class="btn-group"><button class="btn btn-primary" onclick="salvarGestao()">Salvar</button></div>
+        <div id="gestaoResumo" style="margin-top:15px;"></div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA CALCULADORA -->
+<!-- ============================================================ -->
+<div id="aba-calculadora" class="tab-content">
+    <div class="card">
+        <h3>🧮 Calculadora de Operações</h3>
+        <div class="form-row">
+            <div class="form-group"><label>Preço de Entrada (R$)</label><input type="number" id="calcEntrada" step="0.01"></div>
+            <div class="form-group"><label>Take Profit (R$)</label><input type="number" id="calcTP" step="0.01"></div>
+            <div class="form-group"><label>Stop Loss (%)</label><input type="number" id="calcSL" step="0.1" placeholder="% do capital"></div>
+            <div class="form-group"><label>Quantidade de Ações</label><input type="number" id="calcQtd" step="1"></div>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="calcularOperacao()">Calcular</button>
+            <button class="btn btn-secondary" onclick="limparCalc()">Limpar</button>
+        </div>
+        <div id="calcResultado" style="margin-top:15px;"></div>
+    </div>
+</div>
+<!-- ============================================================ -->
+<!-- ABA REGISTRO -->
+<!-- ============================================================ -->
+<div id="aba-registro" class="tab-content">
+    <div class="card">
+        <h3>📝 Registro de Operações</h3>
+        <div class="btn-group" style="margin-bottom:15px;">
+            <button class="btn btn-primary btn-sm" onclick="abrirModalRegistro()">Nova Operação</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportarCSV()">Exportar CSV</button>
+        </div>
+        <div id="registroStats" class="hist-stats"></div>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Data</th><th>Ativo</th><th>Direção</th><th>Entrada</th><th>Saída</th><th>Qtd</th><th>Resultado</th><th>Lucro</th><th>Ações</th></tr></thead>
+                <tbody id="tabelaRegistro"><tr><td colspan="9" style="color:#888;text-align:center;">Nenhuma operação registrada</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL REGISTRO -->
+<div class="modal-overlay" id="modalRegistro">
+    <div class="modal">
+        <h3>Nova Operação</h3>
+        <div class="form-group"><label>Data</label><input type="date" id="regData"></div>
+        <div class="form-group"><label>Ativo</label><input type="text" id="regAtivo" placeholder="Ex: PETR4" style="text-transform:uppercase;"></div>
+        <div class="form-group"><label>Direção</label><select id="regDirecao"><option value="COMPRA">Compra</option><option value="VENDA">Venda</option></select></div>
+        <div class="form-row">
+            <div class="form-group"><label>Preço Entrada</label><input type="number" id="regEntrada" step="0.01"></div>
+            <div class="form-group"><label>Preço Saída</label><input type="number" id="regSaida" step="0.01"></div>
+        </div>
+        <div class="form-group"><label>Quantidade</label><input type="number" id="regQtd" step="1"></div>
+        <div class="form-group"><label>Observação</label><input type="text" id="regObs" placeholder="Opcional"></div>
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="salvarRegistro()">Salvar</button>
+            <button class="btn btn-secondary" onclick="fecharModalRegistro()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA IMPOSTOS -->
+<!-- ============================================================ -->
+<div id="aba-impostos" class="tab-content">
+    <div class="card">
+        <h3>💸 Cálculo de Impostos</h3>
+        <div class="form-row" style="margin-bottom:15px;">
+            <div class="form-group"><label>Ano</label><select id="impostoAno"></select></div>
+            <div class="form-group" style="display:flex;align-items:flex-end;"><button class="btn btn-primary btn-sm" onclick="calcularImpostos()">Calcular</button></div>
+        </div>
+        <div id="impostoResultado"></div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA CONFIG -->
+<!-- ============================================================ -->
+<div id="aba-config" class="tab-content">
+    <div class="card">
+        <h3>⚙️ Configurações</h3>
+        <div class="form-row">
+            <div class="form-group"><label>URL da API</label><input type="text" id="configApiUrl" placeholder="http://localhost:5000"></div>
+            <div class="form-group"><label>Token BRAPI</label><input type="text" id="configToken" placeholder="Seu token BRAPI"></div>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="salvarConfig()">Salvar</button>
+            <button class="btn btn-secondary" onclick="testarConexao()">Testar Conexão</button>
+        </div>
+        <div id="configStatus" style="margin-top:10px;"></div>
+    </div>
+    <div class="card">
+        <h3>📋 Ativos Monitorados</h3>
+        <div class="form-row" style="margin-bottom:10px;">
+            <div class="form-group"><label>Adicionar Ativo</label><input type="text" id="novoAtivo" placeholder="Ex: MGLU3" style="text-transform:uppercase;"></div>
+            <div class="form-group" style="display:flex;align-items:flex-end;"><button class="btn btn-primary btn-sm" onclick="adicionarAtivo()">Adicionar</button></div>
+        </div>
+        <div id="listaAtivos"></div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA BACKUP -->
+<!-- ============================================================ -->
+<div id="aba-backup" class="tab-content">
+    <div class="card">
+        <h3>💾 Backup e Restauração</h3>
+        <div class="btn-group" style="margin-bottom:15px;">
+            <button class="btn btn-primary" onclick="criarBackup()">Criar Backup</button>
+            <button class="btn btn-secondary" onclick="listarBackups()">Atualizar Lista</button>
+            <button class="btn btn-warning" onclick="exportarBackupLocal()">Exportar JSON</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('importBackup').click()">Importar JSON</button>
+            <input type="file" id="importBackup" accept=".json" style="display:none;" onchange="importarBackupLocal(event)">
+        </div>
+        <div id="listaBackups"><p style="color:#888">Clique em "Atualizar Lista"</p></div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA MANUAL -->
+<!-- ============================================================ -->
+<div id="aba-manual" class="tab-content">
+    <div class="card">
+        <h3>📖 Manual — Como Operar (Trade Certo)</h3>
+
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>1. Configuração Inicial</span><span>▼</span></div>
+            <div class="accordion-body">
+                <p><strong>API:</strong> Na aba Config, insira a URL da API (padrão: http://localhost:5000) e seu token BRAPI.</p>
+                <p><strong>Ativos:</strong> Adicione ou remova ativos na aba Config.</p>
+                <p><strong>Gestão de Risco:</strong> Configure capital, % risco por operação, máx. operações/dia e exposição máxima.</p>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>2. Configurar Estratégia Trade Certo</span><span>▼</span></div>
+            <div class="accordion-body">
+                <p>Na aba <strong>Estratégia</strong>, configure os parâmetros. Todos são opcionais:</p>
+                <p><strong>Acerto Mínimo:</strong> Padrão 75% (Trade Certo usa ≥75%).</p>
+                <p><strong>Rating Móvel Mínimo:</strong> Padrão 75%. Avalia últimos 20 eventos dentro de 60 dias.</p>
+                <p><strong>Ganho Médio Mínimo:</strong> Padrão 0.10%. Descarta padrões que não cobrem custos.</p>
+                <p><strong>Volume Mínimo Diário:</strong> Padrão 100.000. Elimina ativos com dias de volume muito baixo.</p>
+                <p><strong>Volume Médio Mín. Seleção:</strong> Padrão 500.000. Pré-seleção: descarta ativos sem liquidez antes de testar fórmulas.</p>
+                <p><strong>% Máx. Volume:</strong> Padrão 2%. Limita quantidade a 2% do volume médio diário.</p>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>3. Análise e Monitoramento</span><span>▼</span></div>
+            <div class="accordion-body">
+                <p><strong>Analisar:</strong> Clique em "Analisar Tudo". O sistema faz back-test de 5 anos com 4 fórmulas independentes.</p>
+                <p><strong>Monitorar:</strong> Após análise, clique em "Iniciar Monitor". Verifica preços a cada 60s entre 10h e 18h.</p>
+                <p><strong>Sinais:</strong> Gerados quando a variação cai dentro de um padrão validado E o Rating Móvel está ativo.</p>
+                <p><strong>Horário:</strong> Mercado abre às 10h. Monitor opera das 10h às 18h.</p>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>4. Metodologia Trade Certo 100%</span><span>▼</span></div>
+            <div class="accordion-body">
+                <p><strong>Tabela 8 Colunas:</strong> Código, Eventos, Acerto(%), Ganho Máx(%), Perda Máx(%), Resultado Médio(%), Volume Mín, Volume Médio.</p>
+                <p><strong>4 Fórmulas Independentes:</strong> F1 (Queda→Recuperação), F2 (Queda Manhã→Rec.Tarde), F3 (Abert.Neg→Fech.Pos), F4 (Queda Forte→Abertura). Cada fórmula é tratada separadamente — ativo pode estar ativo em F1 e pausado em F3.</p>
+                <p><strong>Rating Móvel:</strong> Últimos 20 eventos dentro dos últimos 60 DIAS. Se cair abaixo do limiar, PARA o ativo naquela fórmula. Reativa automaticamente quando o rating volta a subir.</p>
+                <p><strong>Pré-seleção:</strong> Ativos com volume médio abaixo do mínimo são descartados ANTES de testar fórmulas.</p>
+                <p><strong>Volume Eliminatório:</strong> Se o volume mínimo dos últimos 20 pregões for abaixo do limiar, o ativo é eliminado daquela fórmula.</p>
+                <p><strong>Remoção de Outliers:</strong> Dias extremos (2 desvios-padrão) removidos antes de calcular médias.</p>
+                <p><strong>Filtro Custo Operacional:</strong> Resultado médio < 0.10% é descartado.</p>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>5. 4 Fórmulas Detalhadas</span><span>▼</span></div>
+            <div class="accordion-body">
+                <p><strong>F1 — Queda→Recuperação:</strong> Ativo cai X% hoje, compra no fechamento, vende amanhã se TP atingido.</p>
+                <p><strong>F2 — Queda Manhã→Rec. Tarde:</strong> Ativo cai X% da abertura à mínima, compra na mínima, vende no fechamento.</p>
+                <p><strong>F3 — Abert.Neg→Fech.Pos:</strong> Dia com abertura→fechamento negativo, compra no fechamento, vende dia seguinte.</p>
+                <p><strong>F4 — Queda Forte→Abertura:</strong> Queda forte no dia, compra no fechamento, vende na abertura seguinte.</p>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>6. Indicadores nos Sinais</span><span>▼</span></div>
+            <div class="accordion-body">
+                <p><strong>Fórmula:</strong> Badge azul indicando qual fórmula gerou o sinal (F1, F2, F3, F4).</p>
+                <p><strong>Rating Móvel:</strong> Verde = ativo, Vermelho = pausado, Amarelo = alerta (&lt;80%).</p>
+                <p><strong>Status:</strong> ⛔ Pausado (com data) ou ✅ Reativado (com data).</p>
+                <p><strong>Tendência:</strong> Estável, Enfraquecendo ou Insuficiente (sub-teste 20/60 dias).</p>
+                <p><strong>Volume:</strong> Limite de quantidade e volume mínimo 20d.</p>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>7. Calculadora, Registro e Impostos</span><span>▼</span></div>
+            <div class="accordion-body">
+                <p><strong>Calculadora:</strong> Entrada, TP, SL (% do capital), quantidade. Calcula lucro, perda, taxas, R/R.</p>
+                <p><strong>Registro:</strong> Registre operações manualmente. Exporte CSV.</p>
+                <p><strong>Impostos:</strong> IR Day-Trade (20%) e Swing-Trade (15%) por mês/ano.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA LOGS -->
+<!-- ============================================================ -->
+<div id="aba-logs" class="tab-content">
+    <div class="card">
+        <h3>📋 Logs do Sistema</h3>
+        <div class="btn-group" style="margin-bottom:10px;"><button class="btn btn-secondary btn-sm" onclick="atualizarLogs()">Atualizar</button></div>
+        <div class="log-container" id="logContainer"><p style="color:#888">Aguardando logs...</p></div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ABA FAQ -->
+<!-- ============================================================ -->
+<div id="aba-faq" class="tab-content">
+    <div class="card">
+        <h3>❓ Perguntas Frequentes</h3>
+
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>O que é o Radar Estatístico Trade Certo?</span><span>▼</span></div>
+            <div class="accordion-body"><p>Sistema de análise estatística da B3 baseado 100% na metodologia Trade Certo de Ricardo Brasil. Faz back-test de 5 anos, 4 fórmulas independentes, rating móvel, pré-seleção por volume, e monitoramento em tempo real.</p></div>
+        </div>
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>O que é o Rating Móvel?</span><span>▼</span></div>
+            <div class="accordion-body"><p>Avalia os últimos 20 eventos dentro dos últimos 60 dias corridos. Se o acerto cair abaixo do limiar (75%), o ativo é PARADO naquela fórmula específica. Reativa automaticamente quando o rating volta a subir.</p></div>
+        </div>
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>O que significa "Tendência Enfraquecendo"?</span><span>▼</span></div>
+            <div class="accordion-body"><p>O sub-teste divide os últimos 60 dias em janelas de 20 eventos. Se a taxa cai entre as janelas, o padrão está perdendo força. É um alerta, não impede o sinal se o Rating ainda estiver ativo.</p></div>
+        </div>
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>Por que meu ativo foi "descartado na pré-seleção"?</span><span>▼</span></div>
+            <div class="accordion-body"><p>Se o volume médio diário do ativo está abaixo do mínimo configurado (padrão: 500.000), ele é descartado antes de testar fórmulas. Isso segue a metodologia Trade Certo de só operar ativos com liquidez suficiente.</p></div>
+        </div>
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>Qual a diferença entre "Volume Eliminatório" e "Limite Volume"?</span><span>▼</span></div>
+            <div class="accordion-body"><p><strong>Volume Eliminatório:</strong> Se o volume mínimo dos últimos 20 pregões for menor que o limiar, o ativo é ELIMINADO daquela fórmula (sinal nunca é gerado). <strong>Limite Volume:</strong> Limita a QUANTIDADE de ações a 2% do volume médio (sinal é gerado, mas com quantidade reduzida).</p></div>
+        </div>
+        <div class="accordion-item">
+            <div class="accordion-header" onclick="toggleAccordion(this)"><span>O sistema garante lucro?</span><span>▼</span></div>
+            <div class="accordion-body"><p>Não. Identifica padrões com alta probabilidade histórica, mas resultados passados não garantem futuros. Use gestão de risco e nunca arrisque mais do que pode perder.</p></div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- JAVASCRIPT — INÍCIO -->
+<!-- ============================================================ -->
+<script>
+
+// ============================================================
+// VARIÁVEIS GLOBAIS
+// ============================================================
+let API_URL = localStorage.getItem('api_url') || 'http://localhost:5000';
+let operacoes = JSON.parse(localStorage.getItem('operacoes') || '[]');
+let ultimosResultados = null;
+
+// ============================================================
+// UTILITÁRIOS
+// ============================================================
+
+function toast(msg, tipo = 'info') {
+    const t = document.createElement('div');
+    t.className = `toast toast-${tipo}`;
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+}
+
+function toggleAccordion(el) {
+    const body = el.nextElementSibling;
+    body.classList.toggle('open');
+    el.querySelector('span:last-child').textContent = body.classList.contains('open') ? '▲' : '▼';
+}
+
+function mostrarAba(id) {
+    document.querySelectorAll('.tab-content').forEach(a => a.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('aba-' + id).classList.add('active');
+    const nomes = ['dashboard','sinais','tradecerto','historico','estrategia','gestao','calculadora','registro','impostos','config','backup','manual','logs','faq'];
+    const tabs = document.querySelectorAll('.tab');
+    const idx = nomes.indexOf(id);
+    if (idx >= 0 && tabs[idx]) tabs[idx].classList.add('active');
+
+    if (id === 'sinais') atualizarSinais();
+    if (id === 'tradecerto') { renderTradeCerto(); carregarRatingStatus(); }
+    if (id === 'historico') carregarHistorico();
+    if (id === 'estrategia') carregarEstrategia();
+    if (id === 'logs') atualizarLogs();
+    if (id === 'gestao') atualizarGestao();
+}
+
+async function api(endpoint, method = 'GET', body = null) {
+    try {
+        const opts = { method, headers: { 'Content-Type': 'application/json' } };
+        if (body) opts.body = JSON.stringify(body);
+        const resp = await fetch(API_URL + endpoint, opts);
+        return await resp.json();
+    } catch (e) {
+        console.error('Erro API:', e);
+        return null;
+    }
+}
+
+function formatarMoeda(v) { return 'R$ ' + (v || 0).toFixed(2).replace('.', ','); }
+function formatarNum(v, dec = 2) { return (v || 0).toFixed(dec); }
+
+// ============================================================
+// CONEXÃO E CONFIG
+// ============================================================
+
+async function testarConexao() {
+    const res = await api('/api/teste');
+    if (res && res.status === 'online') {
+        document.getElementById('configStatus').innerHTML = '<span style="color:#00ff88">✅ Conectado — ' + res.versao + '</span>';
+        toast('Conexão OK!', 'success');
+    } else {
+        document.getElementById('configStatus').innerHTML = '<span style="color:#ff4444">❌ Falha</span>';
+        toast('Falha na conexão', 'error');
+    }
+}
+
+async function salvarConfig() {
+    const url = document.getElementById('configApiUrl').value.trim();
+    const token = document.getElementById('configToken').value.trim();
+    if (url) { API_URL = url; localStorage.setItem('api_url', url); }
+    if (token) await api('/api/config', 'POST', { brapi_token: token });
+    toast('Configuração salva', 'success');
+}
+
+async function carregarAtivos() {
+    const res = await api('/api/ativos');
+    if (res) {
+        const div = document.getElementById('listaAtivos');
+        if (res.length === 0) { div.innerHTML = '<p style="color:#888">Nenhum ativo</p>'; return; }
+        div.innerHTML = res.map(a => `<span style="display:inline-flex;align-items:center;gap:5px;background:#1a2a3a;padding:5px 12px;border-radius:20px;margin:3px;font-size:0.85em;">${a}<span onclick="removerAtivo('${a}')" style="cursor:pointer;color:#ff4444;font-weight:bold;">✕</span></span>`).join('');
+    }
+}
+
+async function adicionarAtivo() {
+    const input = document.getElementById('novoAtivo');
+    const ticker = input.value.trim().toUpperCase();
+    if (!ticker) return;
+    await api('/api/ativos/adicionar', 'POST', { ticker });
+    input.value = '';
+    carregarAtivos();
+    toast(ticker + ' adicionado', 'success');
+}
+
+async function removerAtivo(ticker) {
+    if (confirm('Remover ' + ticker + '?')) {
+        await api('/api/ativos/remover', 'POST', { ticker });
+        carregarAtivos();
+        toast(ticker + ' removido', 'info');
+    }
+}
+
+// ============================================================
+// ESTRATÉGIA
+// ============================================================
+
+async function carregarEstrategia() {
+    const res = await api('/api/estrategia');
+    if (res) {
+        document.getElementById('estDataInicio').value = res.data_inicio || '';
+        document.getElementById('estDataFim').value = res.data_fim || '';
+        document.getElementById('estDirecao').value = res.direcao || 'ambos';
+        document.getElementById('estPctGanho').value = res.pct_ganho || '';
+        document.getElementById('estPctLoss').value = res.pct_loss || '';
+        document.getElementById('estTipo').value = res.tipo_estrategia || 'todos';
+        document.getElementById('estHoraInicial').value = res.hora_inicial || '';
+        document.getElementById('estHoraFinal').value = res.hora_final || '';
+        document.getElementById('estVariacao').value = res.variacao_pct || '';
+        document.getElementById('estAcertoMinimo').value = res.acerto_minimo || '';
+        document.getElementById('estOcorrenciasMinimo').value = res.ocorrencias_minimo || '';
+        document.getElementById('estGanhoMedioMinimo').value = res.ganho_medio_minimo || '';
+        document.getElementById('estRatingMovelMinimo').value = res.rating_movel_minimo || '';
+        document.getElementById('estRatingJanelaEventos').value = res.rating_movel_janela_eventos || '';
+        document.getElementById('estRatingJanelaDias').value = res.rating_movel_janela_dias || '';
+        document.getElementById('estPctMaxVolume').value = res.pct_max_volume || '';
+        document.getElementById('estVolMinDiario').value = res.volume_minimo_diario || '';
+        document.getElementById('estVolMedioMinSelecao').value = res.volume_medio_minimo_selecao || '';
+        renderEstrategiaAtiva(res);
+    }
+}
+
+function renderEstrategiaAtiva(est) {
+    const div = document.getElementById('estrategiaAtiva');
+    const labels = {
+        data_inicio: 'Data Início', data_fim: 'Data Fim', direcao: 'Direção',
+        pct_ganho: '% Ganho (TP)', pct_loss: '% Loss', tipo_estrategia: 'Tipo Estratégia',
+        hora_inicial: 'Hora Inicial', hora_final: 'Hora Final', variacao_pct: 'Variação %',
+        acerto_minimo: 'Acerto Mínimo (%)', ocorrencias_minimo: 'Ocorrências Mínimas',
+        ganho_medio_minimo: 'Ganho Médio Mín. (%)', rating_movel_minimo: 'Rating Móvel Mín. (%)',
+        rating_movel_janela_eventos: 'Janela Rating (eventos)', rating_movel_janela_dias: 'Janela Rating (dias)',
+        pct_max_volume: '% Máx. Volume', volume_minimo_diario: 'Volume Mín. Diário',
+        volume_medio_minimo_selecao: 'Vol. Médio Mín. Seleção'
+    };
+    let html = '<div class="table-container"><table><tr><th>Parâmetro</th><th>Valor</th></tr>';
+    for (const [k, label] of Object.entries(labels)) {
+        const val = est[k];
+        const display = (val !== '' && val !== null && val !== undefined) ? val : '<span style="color:#666">Padrão</span>';
+        html += `<tr><td>${label}</td><td>${display}</td></tr>`;
+    }
+    html += '</table></div>';
+    div.innerHTML = html;
+}
+
+function obterEstrategiaForm() {
+    return {
+        data_inicio: document.getElementById('estDataInicio').value,
+        data_fim: document.getElementById('estDataFim').value,
+        direcao: document.getElementById('estDirecao').value,
+        pct_ganho: document.getElementById('estPctGanho').value,
+        pct_loss: document.getElementById('estPctLoss').value,
+        tipo_estrategia: document.getElementById('estTipo').value,
+        hora_inicial: document.getElementById('estHoraInicial').value,
+        hora_final: document.getElementById('estHoraFinal').value,
+        variacao_pct: document.getElementById('estVariacao').value,
+        acerto_minimo: document.getElementById('estAcertoMinimo').value,
+        ocorrencias_minimo: document.getElementById('estOcorrenciasMinimo').value,
+        ganho_medio_minimo: document.getElementById('estGanhoMedioMinimo').value,
+        rating_movel_minimo: document.getElementById('estRatingMovelMinimo').value,
+        rating_movel_janela_eventos: document.getElementById('estRatingJanelaEventos').value,
+        rating_movel_janela_dias: document.getElementById('estRatingJanelaDias').value,
+        pct_max_volume: document.getElementById('estPctMaxVolume').value,
+        volume_minimo_diario: document.getElementById('estVolMinDiario').value,
+        volume_medio_minimo_selecao: document.getElementById('estVolMedioMinSelecao').value
+    };
+}
+
+async function salvarEstrategia() {
+    const config = obterEstrategiaForm();
+    const res = await api('/api/estrategia', 'POST', config);
+    if (res) { renderEstrategiaAtiva(res); toast('Estratégia salva!', 'success'); }
+}
+
+async function salvarEAnalisarEstrategia() {
+    await salvarEstrategia();
+    await analisarTudo();
+}
+
+async function resetarEstrategia() {
+    if (confirm('Resetar estratégia para valores padrão?')) {
+        const res = await api('/api/estrategia/reset', 'POST');
+        if (res) { carregarEstrategia(); toast('Estratégia resetada', 'info'); }
+    }
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+
+async function analisarTudo() {
+    document.getElementById('progressBar').style.display = 'block';
+    document.getElementById('progressFill').style.width = '10%';
+    document.getElementById('progressText').textContent = 'Iniciando análise Trade Certo...';
+    toast('Análise Trade Certo iniciada...', 'info');
+
+    const res = await api('/api/analisar_todos', 'POST');
+    document.getElementById('progressFill').style.width = '100%';
+
+    if (res) {
+        ultimosResultados = res.resultados;
+        document.getElementById('progressText').textContent = `Análise concluída: ${res.total_analisados} ativos`;
+        toast(`${res.total_analisados} ativos analisados!`, 'success');
+        atualizarStatus();
+        atualizarRanking(res.resultados);
+        atualizarProjecao(res.resultados);
+        atualizarPadroes(res.resultados);
+    } else {
+        document.getElementById('progressText').textContent = 'Erro na análise';
+        toast('Erro na análise', 'error');
+    }
+    setTimeout(() => { document.getElementById('progressBar').style.display = 'none'; }, 3000);
+}
+
+async function iniciarMonitor() {
+    const res = await api('/api/monitor/iniciar', 'POST');
+    if (res && res.status === 'monitorando') { toast('Monitor iniciado!', 'success'); atualizarStatus(); }
+    else if (res && res.erro) toast(res.erro, 'error');
+}
+
+async function pararMonitor() {
+    await api('/api/monitor/parar', 'POST');
+    toast('Monitor parado', 'info');
+    atualizarStatus();
+}
+
+async function atualizarStatus() {
+    const res = await api('/api/status');
+    if (res) {
+        const el = document.getElementById('statusGeral');
+        el.innerHTML = res.monitorando
+            ? '<span class="status-dot status-online"></span> Monitorando'
+            : '<span class="status-dot status-offline"></span> Offline';
+        document.getElementById('qtdAtivos').textContent = res.ativos_analisados + '/' + res.total_ativos;
+        document.getElementById('qtdSinais').textContent = res.sinais_ativos;
+        document.getElementById('qtdPadroes').textContent = (res.total_padroes_ativos || 0) + '/' + (res.total_padroes || 0);
+
+        document.getElementById('statusDetalhes').innerHTML = `
+            <p><strong>Ativos configurados:</strong> ${res.total_ativos}</p>
+            <p><strong>Ativos analisados:</strong> ${res.ativos_analisados}</p>
+            <p><strong>Descartados (pré-seleção):</strong> ${res.ativos_descartados_preselecao || 0}</p>
+            <p><strong>Padrões totais:</strong> ${res.total_padroes || 0}</p>
+            <p><strong>Padrões ativos:</strong> <span style="color:#00ff88">${res.total_padroes_ativos || 0}</span></p>
+            <p><strong>Padrões pausados:</strong> <span style="color:#ff4444">${res.total_padroes_pausados || 0}</span></p>
+            <p><strong>Sinais ativos:</strong> ${res.sinais_ativos}</p>
+            <p><strong>Última atualização:</strong> ${res.ultima_atualizacao || 'N/A'}</p>
+            <p><strong>Horário mercado:</strong> ${res.horario_abertura}h - ${res.horario_fechamento}h</p>
+        `;
+    }
+}
+
+function atualizarRanking(resultados) {
+    if (!resultados) return;
+    const div = document.getElementById('rankingAtivos');
+    const ativos = Object.values(resultados)
+        .filter(r => !r.descartado && r.melhor_padrao)
+        .sort((a, b) => (b.melhor_padrao?.score || 0) - (a.melhor_padrao?.score || 0));
+    const descartados = Object.values(resultados).filter(r => r.descartado);
+
+    if (ativos.length === 0 && descartados.length === 0) {
+        div.innerHTML = '<p style="color:#888">Nenhum padrão encontrado</p>';
+        return;
+    }
+
+    let html = '<div class="table-container"><table><thead><tr><th>#</th><th>Ativo</th><th>Padrões</th><th>Ativos</th><th>Pausados</th><th>Score</th><th>Acerto</th><th>Rating</th><th>Res.Médio</th><th>TP</th></tr></thead><tbody>';
+    ativos.forEach((r, i) => {
+        const mp = r.melhor_padrao;
+        const rmClass = mp.rating_movel_ativo ? 'badge-rating-ok' : 'badge-rating-baixo';
+        html += `<tr>
+            <td>${i + 1}</td>
+            <td><strong>${r.ticker}</strong></td>
+            <td>${r.total_padroes}</td>
+            <td style="color:#00ff88">${r.total_padroes_ativos || 0}</td>
+            <td style="color:#ff4444">${r.total_padroes_pausados || 0}</td>
+            <td>${mp.score}</td>
+            <td>${mp.taxa_acerto}%</td>
+            <td><span class="badge-rating ${rmClass}">${mp.rating_movel}%</span></td>
+            <td>${mp.resultado_medio}%</td>
+            <td>${mp.tp}%</td>
+        </tr>`;
+    });
+
+    // Descartados
+    descartados.forEach(r => {
+        html += `<tr style="opacity:0.5;">
+            <td>—</td>
+            <td><strong>${r.ticker}</strong> <span class="badge-descartado">Descartado</span></td>
+            <td colspan="8" style="color:#888;font-size:0.8em;">${r.motivo_descarte || 'Baixa liquidez'}</td>
+        </tr>`;
+    });
+
+    html += '</tbody></table></div>';
+    div.innerHTML = html;
+}
+
+function atualizarProjecao(resultados) {
+    if (!resultados) return;
+    const div = document.getElementById('projecaoGanhos');
+    const capital = parseFloat(document.getElementById('gestaoCapital')?.value || 5000);
+    const riscoPct = parseFloat(document.getElementById('gestaoRisco')?.value || 2);
+
+    let totalPadroes = 0, totalAtivos = 0, somaAcerto = 0, somaResultado = 0;
+    Object.values(resultados).forEach(r => {
+        if (r.padroes) r.padroes.forEach(p => {
+            totalPadroes++;
+            if (p.rating_movel_ativo) totalAtivos++;
+            somaAcerto += p.taxa_acerto;
+            somaResultado += p.resultado_medio;
+        });
+    });
+
+    const mediaAcerto = totalPadroes > 0 ? (somaAcerto / totalPadroes).toFixed(1) : 0;
+    const mediaResultado = totalPadroes > 0 ? (somaResultado / totalPadroes).toFixed(2) : 0;
+    const riscoPorOp = capital * (riscoPct / 100);
+
+    div.innerHTML = `<div class="card-grid">
+        <div class="hist-stat-card"><label>Total Padrões</label><span style="color:#6495ed">${totalPadroes}</span></div>
+        <div class="hist-stat-card"><label>Padrões Ativos</label><span style="color:#00ff88">${totalAtivos}</span></div>
+        <div class="hist-stat-card"><label>Padrões Pausados</label><span style="color:#ff4444">${totalPadroes - totalAtivos}</span></div>
+        <div class="hist-stat-card"><label>Média Acerto</label><span style="color:#00ff88">${mediaAcerto}%</span></div>
+        <div class="hist-stat-card"><label>Resultado Médio</label><span style="color:#00ff88">${mediaResultado}%</span></div>
+        <div class="hist-stat-card"><label>Risco/Operação</label><span style="color:#ffaa00">${formatarMoeda(riscoPorOp)}</span></div>
+    </div>`;
+}
+// ============================================================
+// TRADE CERTO — TABELA 8 COLUNAS + RATING STATUS
+// ============================================================
+
+async function renderTradeCerto() {
+    const res = await api('/api/resultados');
+    if (!res) { document.getElementById('tabelaTradeCerto').innerHTML = '<p style="color:#888">Sem dados</p>'; return; }
+    ultimosResultados = res;
+
+    const div = document.getElementById('tabelaTradeCerto');
+    let html = '';
+
+    for (const [ticker, resultado] of Object.entries(res)) {
+        if (resultado.descartado) {
+            html += `<div class="card" style="margin-bottom:10px;opacity:0.6;">
+                <h3>${ticker} <span class="badge-descartado">Descartado na Pré-seleção</span></h3>
+                <p style="color:#888;font-size:0.85em;">${resultado.motivo_descarte || 'Volume médio abaixo do mínimo'}</p>
+            </div>`;
+            continue;
+        }
+
+        if (!resultado.padroes_por_formula) continue;
+
+        for (const [formulaNome, formulaData] of Object.entries(resultado.padroes_por_formula)) {
+            if (!formulaData.padroes || formulaData.padroes.length === 0) continue;
+
+            html += `<div class="card" style="margin-bottom:10px;">
+                <h3>
+                    <span class="badge-formula">${formulaNome}</span> ${ticker}
+                    — ${formulaData.total} padrões
+                    (<span style="color:#00ff88">${formulaData.ativos} ativos</span>,
+                    <span style="color:#ff4444">${formulaData.pausados} pausados</span>)
+                </h3>
+                <div class="table-container">
+                <table class="tc-table">
+                    <thead><tr>
+                        <th>Código</th><th>Eventos</th><th>Acerto (%)</th><th>Ganho Máx (%)</th>
+                        <th>Perda Máx (%)</th><th>Res. Médio (%)</th><th>Vol. Mínimo</th><th>Vol. Médio</th>
+                        <th>TP</th><th>Score</th><th>Rating Móvel</th><th>Tendência</th><th>Status</th>
+                    </tr></thead><tbody>`;
+
+            formulaData.padroes.forEach(p => {
+                // Rating badge
+                let rmClass = 'badge-rating-ok', rmText = p.rating_movel + '%';
+                if (!p.rating_movel_ativo) { rmClass = 'badge-rating-baixo'; rmText += ' ⛔'; }
+                else if (p.rating_movel < 80) { rmClass = 'badge-rating-alerta'; }
+
+                // Tendência badge
+                let tendClass = 'tendencia-estavel', tendText = 'Estável';
+                if (p.subteste) {
+                    if (p.subteste.tendencia === 'enfraquecendo') { tendClass = 'tendencia-enfraquecendo'; tendText = '⚠ Enfraquecendo'; }
+                    else if (p.subteste.tendencia === 'insuficiente') { tendClass = 'tendencia-insuficiente'; tendText = 'Insuficiente'; }
+                    else if (p.subteste.tendencia === 'estavel_ou_subindo') { tendText = '✅ Estável'; }
+                }
+
+                // Status parar/reativar
+                let statusHtml = '';
+                if (p.rating_acao === 'pausado') statusHtml = '<span class="badge-pausado">⛔ Pausado</span>';
+                else if (p.rating_acao === 'reativado') statusHtml = '<span class="badge-reativado">✅ Reativado</span>';
+                else if (p.rating_acao === 'mantido_pausado') statusHtml = '<span class="badge-pausado">⛔ Mantido Pausado</span>';
+                else statusHtml = '<span class="badge-reativado">✅ Ativo</span>';
+
+                // Resultado médio cor
+                const resClass = p.resultado_medio >= 0.10 ? 'color:#00ff88' : 'color:#ffaa00';
+
+                html += `<tr${!p.rating_movel_ativo ? ' style="opacity:0.5;"' : ''}>
+                    <td class="tc-codigo">${p.codigo} <small style="color:#888">${p.faixa}</small></td>
+                    <td>${p.eventos}</td>
+                    <td class="tc-acerto">${p.taxa_acerto}%</td>
+                    <td class="tc-ganho">${p.ganho_maximo}%</td>
+                    <td class="tc-perda">${p.perda_maxima}%</td>
+                    <td class="tc-resultado" style="${resClass}">${p.resultado_medio}%</td>
+                    <td>${(p.volume_minimo || 0).toLocaleString()}</td>
+                    <td>${(p.volume_medio || 0).toLocaleString()}</td>
+                    <td>${p.tp}%</td>
+                    <td>${p.score}</td>
+                    <td><span class="badge-rating ${rmClass}">${rmText}</span></td>
+                    <td><span class="badge-tendencia ${tendClass}">${tendText}</span></td>
+                    <td>${statusHtml}</td>
+                </tr>`;
+            });
+
+            html += '</tbody></table></div></div>';
+        }
+    }
+
+    if (!html) html = '<p style="color:#888">Nenhum dado. Execute a análise primeiro.</p>';
+    div.innerHTML = html;
+}
+
+async function carregarRatingStatus() {
+    const res = await api('/api/rating_status');
+    const div = document.getElementById('ratingStatusLista');
+
+    if (!res || Object.keys(res).length === 0) {
+        div.innerHTML = '<p style="color:#888">Nenhum registro de parar/reativar</p>';
+        return;
+    }
+
+    let html = '<div class="table-container"><table><thead><tr><th>Ativo | Fórmula | Faixa</th><th>Status</th><th>Rating Atual</th><th>Limiar</th><th>Pausado Em</th><th>Reativado Em</th><th>Última Verif.</th></tr></thead><tbody>';
+
+    for (const [chave, info] of Object.entries(res)) {
+        const partes = chave.split('|');
+        const ativo = partes[0] || '';
+        const formula = partes[1] || '';
+        const faixa = partes[2] || '';
+
+        const statusClass = info.ativo ? 'badge-reativado' : 'badge-pausado';
+        const statusText = info.ativo ? '✅ Ativo' : '⛔ Pausado';
+
+        html += `<tr>
+            <td><strong>${ativo}</strong> | <span class="badge-formula">${formula}</span> | ${faixa}</td>
+            <td><span class="${statusClass}">${statusText}</span></td>
+            <td>${info.rating_atual || 0}%</td>
+            <td>${info.limiar || 0}%</td>
+            <td>${info.pausado_em || '—'}</td>
+            <td>${info.reativado_em || '—'}</td>
+            <td>${info.ultima_verificacao || '—'}</td>
+        </tr>`;
+    }
+
+    html += '</tbody></table></div>';
+    div.innerHTML = html;
+}
+
+// ============================================================
+// PADRÕES DETALHADOS (aba Sinais)
+// ============================================================
+
+function atualizarPadroes(resultados) {
+    if (!resultados) return;
+    const div = document.getElementById('padroesDetalhados');
+    let html = '';
+
+    for (const [ticker, res] of Object.entries(resultados)) {
+        if (res.descartado) continue;
+        if (!res.padroes_por_formula) continue;
+
+        for (const [formulaNome, formulaData] of Object.entries(res.padroes_por_formula)) {
+            if (!formulaData.padroes || formulaData.padroes.length === 0) continue;
+
+            html += `<div class="card" style="margin-top:10px;">
+                <h3><span class="badge-formula">${formulaNome}</span> ${ticker} — ${formulaData.total} padrões</h3>
+                <div class="table-container"><table>
+                <thead><tr>
+                    <th>Faixa</th><th>TP</th><th>Eventos</th><th>Acerto</th>
+                    <th>Res.Médio</th><th>Ganho Máx</th><th>Perda Máx</th><th>Score</th>
+                    <th>Rating</th><th>Tendência</th><th>Outliers</th><th>Lim.Vol</th><th>Status</th>
+                </tr></thead><tbody>`;
+
+            formulaData.padroes.forEach(p => {
+                let rmClass = 'badge-rating-ok', rmText = p.rating_movel + '%';
+                if (!p.rating_movel_ativo) { rmClass = 'badge-rating-baixo'; rmText += ' ⛔'; }
+                else if (p.rating_movel < 80) { rmClass = 'badge-rating-alerta'; }
+
+                let tendClass = 'tendencia-estavel', tendText = 'Estável';
+                if (p.subteste) {
+                    if (p.subteste.tendencia === 'enfraquecendo') { tendClass = 'tendencia-enfraquecendo'; tendText = '⚠ Enfraq.'; }
+                    else if (p.subteste.tendencia === 'insuficiente') { tendClass = 'tendencia-insuficiente'; tendText = 'Insuf.'; }
+                    else if (p.subteste.tendencia === 'estavel_ou_subindo') { tendText = '✅ Estável'; }
+                }
+
+                let statusHtml = '';
+                if (p.rating_acao === 'pausado') statusHtml = '<span class="badge-pausado">⛔ Pausado</span>';
+                else if (p.rating_acao === 'reativado') statusHtml = '<span class="badge-reativado">✅ Reativado</span>';
+                else if (p.rating_acao === 'mantido_pausado') statusHtml = '<span class="badge-pausado">⛔ Pausado</span>';
+                else statusHtml = '<span class="badge-reativado">✅ Ativo</span>';
+
+                html += `<tr${!p.rating_movel_ativo ? ' style="opacity:0.5;"' : ''}>
+                    <td>${p.faixa}</td><td>${p.tp}%</td><td>${p.eventos}</td>
+                    <td><strong>${p.taxa_acerto}%</strong></td>
+                    <td style="color:#00ff88">${p.resultado_medio}%</td>
+                    <td style="color:#00ff88">${p.ganho_maximo}%</td>
+                    <td style="color:#ff4444">${p.perda_maxima}%</td>
+                    <td>${p.score}</td>
+                    <td><span class="badge-rating ${rmClass}">${rmText}</span></td>
+                    <td><span class="badge-tendencia ${tendClass}">${tendText}</span></td>
+                    <td>${p.outliers_removidos || 0}</td>
+                    <td><span class="badge-volume">${(p.limite_volume || 0).toLocaleString()}</span></td>
+                    <td>${statusHtml}</td>
+                </tr>`;
+            });
+            html += '</tbody></table></div></div>';
+        }
+    }
+
+    if (!html) html = '<p style="color:#888">Nenhum padrão. Execute a análise.</p>';
+    div.innerHTML = html;
+}
+
+// ============================================================
+// SINAIS
+// ============================================================
+
+async function atualizarSinais() {
+    const res = await api('/api/sinais');
+    const div = document.getElementById('listaSinais');
+
+    if (!res || res.length === 0) {
+        div.innerHTML = '<p style="color:#888">Nenhum sinal ativo. Inicie o monitor após analisar.</p>';
+        return;
+    }
+
+    let html = '';
+    res.forEach(s => {
+        const classSinal = s.direcao === 'COMPRA' ? 'compra' : 'venda';
+        const classBadge = s.direcao === 'COMPRA' ? 'badge-compra' : 'badge-venda';
+
+        let rmClass = 'badge-rating-ok', rmText = s.rating_movel + '%';
+        if (!s.rating_movel_ativo) { rmClass = 'badge-rating-baixo'; rmText += ' ⛔'; }
+        else if (s.rating_movel < 80) { rmClass = 'badge-rating-alerta'; }
+
+        let tendClass = 'tendencia-estavel', tendText = 'Estável';
+        if (s.subteste) {
+            if (s.subteste.tendencia === 'enfraquecendo') { tendClass = 'tendencia-enfraquecendo'; tendText = '⚠ Enfraq.'; }
+            else if (s.subteste.tendencia === 'insuficiente') { tendClass = 'tendencia-insuficiente'; tendText = 'Insuf.'; }
+            else if (s.subteste.tendencia === 'estavel_ou_subindo') { tendText = '✅ Estável'; }
+        }
+
+        html += `
+        <div class="sinal-card ${classSinal}">
+            <div class="sinal-header">
+                <span class="sinal-ticker">${s.ticker}</span>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                    <span class="badge-formula">${s.formula_nome || ''}</span>
+                    <span class="sinal-badge ${classBadge}">${s.direcao}</span>
+                    <span class="badge-rating ${rmClass}">RM: ${rmText}</span>
+                    <span class="badge-tendencia ${tendClass}">${tendText}</span>
+                </div>
+            </div>
+            <div class="sinal-grid">
+                <div class="sinal-item"><label>Entrada</label><span>${formatarMoeda(s.entrada)}</span></div>
+                <div class="sinal-item"><label>Take Profit</label><span style="color:#00ff88">${formatarMoeda(s.tp)}</span></div>
+                <div class="sinal-item"><label>Stop Loss</label><span style="color:#ff4444">${formatarMoeda(s.sl)}</span></div>
+                <div class="sinal-item"><label>Quantidade</label><span>${s.quantidade}</span></div>
+                <div class="sinal-item"><label>TP %</label><span>${s.tp_pct}%</span></div>
+                <div class="sinal-item"><label>Acerto</label><span>${s.taxa_acerto}%</span></div>
+                <div class="sinal-item"><label>Eventos</label><span>${s.eventos}</span></div>
+                <div class="sinal-item"><label>Res.Médio</label><span style="color:#00ff88">${s.resultado_medio}%</span></div>
+                <div class="sinal-item"><label>Ganho Máx</label><span style="color:#00ff88">${s.ganho_maximo}%</span></div>
+                <div class="sinal-item"><label>Perda Máx</label><span style="color:#ff4444">${s.perda_maxima}%</span></div>
+                <div class="sinal-item"><label>Score</label><span>${s.score}</span></div>
+                <div class="sinal-item"><label>Variação</label><span style="color:${s.variacao_atual < 0 ? '#ff4444' : '#00ff88'}">${s.variacao_atual}%</span></div>
+                <div class="sinal-item"><label>Risco R$</label><span style="color:#ffaa00">${formatarMoeda(s.risco_valor)}</span></div>
+                <div class="sinal-item"><label>Outliers</label><span>${s.outliers_removidos || 0}</span></div>
+                <div class="sinal-item"><label>Lim.Volume</label><span class="badge-volume">${(s.limite_volume || 0).toLocaleString()}</span></div>
+                <div class="sinal-item"><label>Vol.Atual</label><span>${(s.volume_atual || 0).toLocaleString()}</span></div>
+                <div class="sinal-item"><label>Vol.Mín 20d</label><span>${(s.volume_minimo_20d || 0).toLocaleString()}</span></div>
+                <div class="sinal-item"><label>Hora</label><span>${s.timestamp}</span></div>
+            </div>
+        </div>`;
+    });
+    div.innerHTML = html;
+}
+
+// ============================================================
+// PREÇOS
+// ============================================================
+
+async function atualizarPrecos() {
+    const res = await api('/api/precos');
+    const tbody = document.getElementById('tabelaPrecos');
+    if (!res || Object.keys(res).length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#888;text-align:center;">Nenhum preço</td></tr>';
+        return;
+    }
+    let html = '';
+    for (const [ticker, p] of Object.entries(res)) {
+        const cor = p.variacao >= 0 ? '#00ff88' : '#ff4444';
+        const seta = p.variacao >= 0 ? '▲' : '▼';
+        html += `<tr><td><strong>${ticker}</strong></td><td>${formatarMoeda(p.preco)}</td><td style="color:${cor}">${seta} ${formatarNum(p.variacao)}%</td><td>${formatarMoeda(p.abertura)}</td><td>${formatarMoeda(p.maxima)}</td><td>${formatarMoeda(p.minima)}</td><td>${(p.volume||0).toLocaleString()}</td></tr>`;
+    }
+    tbody.innerHTML = html;
+}
+
+// ============================================================
+// HISTÓRICO
+// ============================================================
+
+async function carregarHistorico() {
+    const res = await api('/api/historico');
+    const tbody = document.getElementById('tabelaHistorico');
+    const statsDiv = document.getElementById('historicoStats');
+
+    if (!res || res.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11" style="color:#888;text-align:center;">Nenhum registro</td></tr>';
+        statsDiv.innerHTML = '';
+        return;
+    }
+
+    const wins = res.filter(r => r.resultado === 'WIN').length;
+    const losses = res.filter(r => r.resultado === 'LOSS').length;
+    const sem = res.filter(r => r.resultado === 'SEM ENTRADA').length;
+    const lucroTotal = res.reduce((s, r) => s + (r.lucro || 0), 0);
+    const taxaAcerto = (wins + losses) > 0 ? ((wins / (wins + losses)) * 100).toFixed(1) : 0;
+
+    statsDiv.innerHTML = `
+        <div class="hist-stat-card"><label>Total</label><span style="color:#6495ed">${res.length}</span></div>
+        <div class="hist-stat-card"><label>Wins</label><span class="hist-win">${wins}</span></div>
+        <div class="hist-stat-card"><label>Losses</label><span class="hist-loss">${losses}</span></div>
+        <div class="hist-stat-card"><label>Sem Entrada</label><span class="hist-sem">${sem}</span></div>
+        <div class="hist-stat-card"><label>Taxa Acerto</label><span style="color:#00ff88">${taxaAcerto}%</span></div>
+        <div class="hist-stat-card"><label>Lucro Total</label><span style="color:${lucroTotal >= 0 ? '#00ff88' : '#ff4444'}">${formatarMoeda(lucroTotal)}</span></div>
+    `;
+
+    let html = '';
+    res.slice().reverse().forEach(r => {
+        let cls = 'hist-sem';
+        if (r.resultado === 'WIN') cls = 'hist-win';
+        if (r.resultado === 'LOSS') cls = 'hist-loss';
+        html += `<tr>
+            <td>${r.data}</td><td><strong>${r.ticker}</strong></td>
+            <td><span class="badge-formula">${r.formula_nome || r.tipo}</span></td>
+            <td>${r.direcao}</td><td>${formatarMoeda(r.entrada)}</td><td>${formatarMoeda(r.tp)}</td>
+            <td>${formatarMoeda(r.sl)}</td><td>${formatarMoeda(r.fechamento)}</td>
+            <td>${r.rating_movel || 'N/A'}%</td>
+            <td class="${cls}">${r.resultado}</td>
+            <td style="color:${(r.lucro||0) >= 0 ? '#00ff88' : '#ff4444'}">${formatarMoeda(r.lucro)}</td>
+        </tr>`;
+    });
+    tbody.innerHTML = html;
+}
+
+async function forcarVerificacao() {
+    toast('Verificando sinais do dia...', 'info');
+    const res = await api('/api/historico/verificar', 'POST');
+    if (res) { toast('Verificação: ' + res.total + ' registros', 'success'); carregarHistorico(); }
+}
+
+async function limparHistorico() {
+    if (confirm('Limpar todo o histórico?')) {
+        await api('/api/historico/limpar', 'POST');
+        carregarHistorico();
+        toast('Histórico limpo', 'info');
+    }
+}
+
+// ============================================================
+// LOGS
+// ============================================================
+
+async function atualizarLogs() {
+    const res = await api('/api/logs');
+    const div = document.getElementById('logContainer');
+    if (!res || res.length === 0) { div.innerHTML = '<p style="color:#888">Nenhum log</p>'; return; }
+    let html = '';
+    res.slice().reverse().forEach(l => {
+        const cls = l.tipo === 'erro' ? 'log-erro' : l.tipo === 'aviso' ? 'log-aviso' : 'log-info';
+        html += `<div class="log-entry"><span class="log-time">[${l.timestamp}]</span> <span class="${cls}">${l.mensagem}</span></div>`;
+    });
+    div.innerHTML = html;
+}
+
+// ============================================================
+// GESTÃO DE RISCO
+// ============================================================
+
+async function salvarGestao() {
+    const data = {
+        capital: parseFloat(document.getElementById('gestaoCapital').value) || 5000,
+        risco_por_operacao: parseFloat(document.getElementById('gestaoRisco').value) || 2,
+        max_operacoes_dia: parseInt(document.getElementById('gestaoMaxOp').value) || 3,
+        max_exposicao: parseFloat(document.getElementById('gestaoExposicao').value) || 30
+    };
+    const res = await api('/api/gestao', 'POST', data);
+    if (res) { toast('Gestão salva!', 'success'); atualizarGestao(); }
+}
+
+async function atualizarGestao() {
+    const res = await api('/api/gestao');
+    if (res) {
+        document.getElementById('gestaoCapital').value = res.capital || 5000;
+        document.getElementById('gestaoRisco').value = res.risco_por_operacao || 2;
+        document.getElementById('gestaoMaxOp').value = res.max_operacoes_dia || 3;
+        document.getElementById('gestaoExposicao').value = res.max_exposicao || 30;
+        const riscoPorOp = res.capital * (res.risco_por_operacao / 100);
+        const maxExp = res.capital * (res.max_exposicao / 100);
+        document.getElementById('gestaoResumo').innerHTML = `<div class="card-grid">
+            <div class="hist-stat-card"><label>Capital</label><span style="color:#00ff88">${formatarMoeda(res.capital)}</span></div>
+            <div class="hist-stat-card"><label>Risco/Operação</label><span style="color:#ffaa00">${formatarMoeda(riscoPorOp)}</span></div>
+            <div class="hist-stat-card"><label>Máx.Op/Dia</label><span style="color:#6495ed">${res.max_operacoes_dia}</span></div>
+            <div class="hist-stat-card"><label>Máx.Exposição</label><span style="color:#ff4444">${formatarMoeda(maxExp)}</span></div>
+        </div>`;
+    }
+}
+
+// ============================================================
+// CALCULADORA
+// ============================================================
+
+function calcularOperacao() {
+    const entrada = parseFloat(document.getElementById('calcEntrada').value);
+    const tp = parseFloat(document.getElementById('calcTP').value);
+    const slPct = parseFloat(document.getElementById('calcSL').value);
+    const qtd = parseInt(document.getElementById('calcQtd').value);
+    if (!entrada || !tp || !slPct || !qtd) { toast('Preencha todos os campos', 'error'); return; }
+
+    const capital = parseFloat(document.getElementById('gestaoCapital')?.value || 5000);
+    const riscoCapital = capital * (slPct / 100);
+    const slValor = entrada - (riscoCapital / qtd);
+    const lucroUnit = tp - entrada;
+    const perdaUnit = entrada - slValor;
+    const lucroTotal = lucroUnit * qtd;
+    const perdaTotal = perdaUnit * qtd;
+    const custoTotal = entrada * qtd;
+    const rr = perdaUnit > 0 ? (lucroUnit / perdaUnit).toFixed(2) : 'N/A';
+    const emolumentos = custoTotal * 0.00005;
+    const irDT = lucroTotal > 0 ? lucroTotal * 0.20 : 0;
+    const lucroLiquido = lucroTotal - emolumentos - irDT;
+
+    document.getElementById('calcResultado').innerHTML = `<div class="card" style="margin-top:10px;"><h3>Resultado</h3><div class="card-grid">
+        <div class="hist-stat-card"><label>Entrada</label><span>${formatarMoeda(entrada)}</span></div>
+        <div class="hist-stat-card"><label>Take Profit</label><span style="color:#00ff88">${formatarMoeda(tp)}</span></div>
+        <div class="hist-stat-card"><label>Stop Loss</label><span style="color:#ff4444">${formatarMoeda(slValor)}</span></div>
+        <div class="hist-stat-card"><label>Quantidade</label><span>${qtd}</span></div>
+        <div class="hist-stat-card"><label>Custo Total</label><span>${formatarMoeda(custoTotal)}</span></div>
+        <div class="hist-stat-card"><label>Lucro Potencial</label><span style="color:#00ff88">${formatarMoeda(lucroTotal)}</span></div>
+        <div class="hist-stat-card"><label>Perda Máxima</label><span style="color:#ff4444">${formatarMoeda(perdaTotal)}</span></div>
+        <div class="hist-stat-card"><label>Risco/Retorno</label><span style="color:#6495ed">1:${rr}</span></div>
+        <div class="hist-stat-card"><label>Risco Capital</label><span style="color:#ffaa00">${slPct}% (${formatarMoeda(riscoCapital)})</span></div>
+        <div class="hist-stat-card"><label>Taxas Est.</label><span>${formatarMoeda(emolumentos)}</span></div>
+        <div class="hist-stat-card"><label>IR DT (20%)</label><span>${formatarMoeda(irDT)}</span></div>
+        <div class="hist-stat-card"><label>Lucro Líquido</label><span style="color:${lucroLiquido >= 0 ? '#00ff88' : '#ff4444'}">${formatarMoeda(lucroLiquido)}</span></div>
+    </div></div>`;
+}
+
+function limparCalc() {
+    ['calcEntrada','calcTP','calcSL','calcQtd'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('calcResultado').innerHTML = '';
+}
+
+// ============================================================
+// REGISTRO DE OPERAÇÕES
+// ============================================================
+
+function abrirModalRegistro() {
+    document.getElementById('modalRegistro').classList.add('show');
+    document.getElementById('regData').value = new Date().toISOString().split('T')[0];
+}
+function fecharModalRegistro() { document.getElementById('modalRegistro').classList.remove('show'); }
+
+function salvarRegistro() {
+    const op = {
+        id: Date.now(),
+        data: document.getElementById('regData').value,
+        ativo: document.getElementById('regAtivo').value.toUpperCase(),
+        direcao: document.getElementById('regDirecao').value,
+        entrada: parseFloat(document.getElementById('regEntrada').value) || 0,
+        saida: parseFloat(document.getElementById('regSaida').value) || 0,
+        quantidade: parseInt(document.getElementById('regQtd').value) || 0,
+        obs: document.getElementById('regObs').value
+    };
+    if (!op.ativo || !op.entrada || !op.quantidade) { toast('Preencha campos obrigatórios', 'error'); return; }
+    op.lucro = op.direcao === 'COMPRA' ? (op.saida - op.entrada) * op.quantidade : (op.entrada - op.saida) * op.quantidade;
+    op.resultado = op.lucro >= 0 ? 'WIN' : 'LOSS';
+    operacoes.push(op);
+    localStorage.setItem('operacoes', JSON.stringify(operacoes));
+    fecharModalRegistro();
+    renderRegistro();
+    toast('Operação registrada!', 'success');
+}
+
+function excluirRegistro(id) {
+    if (confirm('Excluir operação?')) {
+        operacoes = operacoes.filter(o => o.id !== id);
+        localStorage.setItem('operacoes', JSON.stringify(operacoes));
+        renderRegistro();
+        toast('Excluída', 'info');
+    }
+}
+
+function renderRegistro() {
+    const tbody = document.getElementById('tabelaRegistro');
+    const statsDiv = document.getElementById('registroStats');
+    if (operacoes.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#888;text-align:center;">Nenhuma operação</td></tr>';
+        statsDiv.innerHTML = '';
+        return;
+    }
+    const wins = operacoes.filter(o => o.resultado === 'WIN').length;
+    const losses = operacoes.filter(o => o.resultado === 'LOSS').length;
+    const lucroTotal = operacoes.reduce((s, o) => s + (o.lucro || 0), 0);
+    const taxa = ((wins / operacoes.length) * 100).toFixed(1);
+    statsDiv.innerHTML = `
+        <div class="hist-stat-card"><label>Total</label><span style="color:#6495ed">${operacoes.length}</span></div>
+        <div class="hist-stat-card"><label>Wins</label><span class="hist-win">${wins}</span></div>
+        <div class="hist-stat-card"><label>Losses</label><span class="hist-loss">${losses}</span></div>
+        <div class="hist-stat-card"><label>Taxa</label><span style="color:#00ff88">${taxa}%</span></div>
+        <div class="hist-stat-card"><label>Lucro Total</label><span style="color:${lucroTotal >= 0 ? '#00ff88' : '#ff4444'}">${formatarMoeda(lucroTotal)}</span></div>`;
+
+    let html = '';
+    operacoes.slice().reverse().forEach(o => {
+        const cls = o.resultado === 'WIN' ? 'hist-win' : 'hist-loss';
+        html += `<tr><td>${o.data}</td><td><strong>${o.ativo}</strong></td><td>${o.direcao}</td><td>${formatarMoeda(o.entrada)}</td><td>${formatarMoeda(o.saida)}</td><td>${o.quantidade}</td><td class="${cls}">${o.resultado}</td><td style="color:${o.lucro >= 0 ? '#00ff88' : '#ff4444'}">${formatarMoeda(o.lucro)}</td><td><button class="btn btn-danger btn-sm" onclick="excluirRegistro(${o.id})">✕</button></td></tr>`;
+    });
+    tbody.innerHTML = html;
+}
+
+function exportarCSV() {
+    if (operacoes.length === 0) { toast('Nenhuma operação', 'error'); return; }
+    let csv = 'Data,Ativo,Direcao,Entrada,Saida,Qtd,Resultado,Lucro,Obs\n';
+    operacoes.forEach(o => { csv += `${o.data},${o.ativo},${o.direcao},${o.entrada},${o.saida},${o.quantidade},${o.resultado},${o.lucro},"${o.obs||''}"\n`; });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `operacoes_${new Date().toISOString().split('T')[0]}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    toast('CSV exportado!', 'success');
+}
+
+// ============================================================
+// IMPOSTOS
+// ============================================================
+
+function calcularImpostos() {
+    const ano = parseInt(document.getElementById('impostoAno').value);
+    const opsAno = operacoes.filter(o => o.data && o.data.startsWith(ano.toString()));
+    if (opsAno.length === 0) { document.getElementById('impostoResultado').innerHTML = '<p style="color:#888">Nenhuma operação neste ano.</p>'; return; }
+
+    const nomesMes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    let html = '<div class="table-container"><table><thead><tr><th>Mês</th><th>Operações</th><th>Lucro</th><th>Vendas</th><th>IR DT (20%)</th><th>IR SW (15%)</th></tr></thead><tbody>';
+    let totalIR = 0;
+
+    for (let m = 1; m <= 12; m++) {
+        const mesStr = m.toString().padStart(2, '0');
+        const opsMes = opsAno.filter(o => o.data.substring(5, 7) === mesStr);
+        const lucro = opsMes.reduce((s, o) => s + (o.lucro || 0), 0);
+        const vendas = opsMes.filter(o => o.saida > 0).reduce((s, o) => s + (o.saida * o.quantidade), 0);
+        const irDT = lucro > 0 ? lucro * 0.20 : 0;
+        const irSW = (lucro > 0 && vendas > 20000) ? lucro * 0.15 : 0;
+        totalIR += irDT + irSW;
+        html += `<tr><td>${nomesMes[m-1]}</td><td>${opsMes.length}</td><td style="color:${lucro >= 0 ? '#00ff88' : '#ff4444'}">${formatarMoeda(lucro)}</td><td>${formatarMoeda(vendas)}</td><td style="color:#ffaa00">${formatarMoeda(irDT)}</td><td style="color:#ffaa00">${formatarMoeda(irSW)}</td></tr>`;
+    }
+    html += `<tr style="background:#1a2a3a;font-weight:bold;"><td colspan="4">TOTAL IR</td><td colspan="2" style="color:#ff4444">${formatarMoeda(totalIR)}</td></tr></tbody></table></div>`;
+    document.getElementById('impostoResultado').innerHTML = html;
+}
+
+// ============================================================
+// BACKUP
+// ============================================================
+
+async function criarBackup() {
+    const res = await api('/api/backup/criar', 'POST');
+    if (res && res.status === 'ok') { toast('Backup: ' + res.arquivo, 'success'); listarBackups(); }
+    else toast('Erro backup', 'error');
+}
+
+async function listarBackups() {
+    const res = await api('/api/backup/listar');
+    const div = document.getElementById('listaBackups');
+    if (!res || res.length === 0) { div.innerHTML = '<p style="color:#888">Nenhum backup</p>'; return; }
+    let html = '<div class="table-container"><table><thead><tr><th>Arquivo</th><th>Data</th><th>Tamanho</th><th>Ações</th></tr></thead><tbody>';
+    res.forEach(b => {
+        html += `<tr><td>${b.arquivo}</td><td>${b.data}</td><td>${(b.tamanho/1024).toFixed(1)} KB</td><td><button class="btn btn-primary btn-sm" onclick="restaurarBackup('${b.arquivo}')">Restaurar</button> <button class="btn btn-danger btn-sm" onclick="excluirBackup('${b.arquivo}')">Excluir</button></td></tr>`;
+    });
+    html += '</tbody></table></div>';
+    div.innerHTML = html;
+}
+
+async function restaurarBackup(arquivo) {
+    if (confirm('Restaurar ' + arquivo + '?')) {
+        const res = await api('/api/backup/restaurar', 'POST', { arquivo });
+        if (res && res.status === 'ok') { toast('Restaurado!', 'success'); location.reload(); }
+        else toast('Erro', 'error');
+    }
+}
+
+async function excluirBackup(arquivo) {
+    if (confirm('Excluir ' + arquivo + '?')) {
+        const res = await api('/api/backup/excluir', 'POST', { arquivo });
+        if (res && res.status === 'ok') { toast('Excluído', 'info'); listarBackups(); }
+    }
+}
+
+function exportarBackupLocal() {
+    const data = { timestamp: new Date().toISOString(), operacoes, api_url: API_URL };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `radar_local_${new Date().toISOString().split('T')[0]}.json`; a.click();
+    URL.revokeObjectURL(url);
+    toast('Exportado!', 'success');
+}
+
+function importarBackupLocal(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (data.operacoes) { operacoes = data.operacoes; localStorage.setItem('operacoes', JSON.stringify(operacoes)); }
+            if (data.api_url) { API_URL = data.api_url; localStorage.setItem('api_url', data.api_url); }
+            renderRegistro();
+            toast('Importado!', 'success');
+        } catch(err) { toast('Arquivo inválido', 'error'); }
+    };
+    reader.readAsText(file);
+}
+
+// ============================================================
+// INICIALIZAÇÃO
+// ============================================================
+
+document.addEventListener('DOMContentLoaded', function() {
+    // API URL
+    const savedUrl = localStorage.getItem('api_url');
+    if (savedUrl) { API_URL = savedUrl; document.getElementById('configApiUrl').value = savedUrl; }
+    else document.getElementById('configApiUrl').value = API_URL;
+
+    // Anos impostos
+    const selectAno = document.getElementById('impostoAno');
+    const anoAtual = new Date().getFullYear();
+    for (let a = anoAtual; a >= anoAtual - 5; a--) {
+        const opt = document.createElement('option'); opt.value = a; opt.textContent = a; selectAno.appendChild(opt);
+    }
+
+    // Render
+    renderRegistro();
+
+    // Relógio
+    setInterval(() => { document.getElementById('relogio').textContent = new Date().toLocaleTimeString('pt-BR'); }, 1000);
+
+    // Atualizações periódicas
+    setInterval(atualizarStatus, 30000);
+    setInterval(atualizarSinais, 60000);
+    setInterval(atualizarLogs, 60000);
+
+    // Carregar dados
+    atualizarStatus();
+    carregarAtivos();
+    carregarEstrategia();
+    atualizarGestao();
+
+    console.log('Radar Estatístico B3 v4.0 — 100% Trade Certo — Inicializado');
+});
+
+</script>
+</body>
+</html>
